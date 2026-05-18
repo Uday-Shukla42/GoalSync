@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>GoalSync — Goal Setting & Tracking Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --g900: #052e16;
+  --g800: #14532d;
+  --g700: #166534;
+  --g600: #15803d;
+  --g500: #16a34a;
+  --g400: #22c55e;
+  --g300: #4ade80;
+  --g200: #86efac;
+  --g100: #bbf7d0;
+  --g50:  #f0fdf4;
+  --g25:  #f7fff9;
+  --ink: #0a1f0e;
+  --muted: #4b7c5f;
+  --border: #c4e8d1;
+  --surface: #ffffff;
+  --card: #f6fdf8;
+  --shadow: 0 2px 16px 0 rgba(21,128,61,0.08);
+  --radius: 14px;
+  --radius-sm: 8px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--g50);color:var(--ink);min-height:100vh;overflow-x:hidden}
+
+/* ── Background ── */
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 80% 60% at 10% 0%, rgba(74,222,128,0.18) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 90% 100%, rgba(22,163,74,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 40% at 50% 50%, rgba(187,247,208,0.2) 0%, transparent 70%),
+    linear-gradient(160deg, #f0fdf4 0%, #dcfce7 40%, #f0fdf4 100%);
+}
+
+/* ── Noise texture ── */
+body::after{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.025;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-size:256px 256px;
+}
+
+/* ── Utilities ── */
+.z1{position:relative;z-index:1}
+.hidden{display:none!important}
+.flex{display:flex;align-items:center}
+.gap-2{gap:.5rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}
+.wrap{flex-wrap:wrap}
+.col{flex-direction:column;align-items:flex-start}
+.center{justify-content:center;align-items:center}
+.between{justify-content:space-between}
+.bold{font-weight:600}
+.muted{color:var(--muted)}
+.small{font-size:.8rem}
+.tag{
+  display:inline-flex;align-items:center;gap:.3rem;padding:.2rem .65rem;border-radius:999px;font-size:.72rem;font-weight:600;letter-spacing:.02em;
+}
+.tag-green{background:var(--g100);color:var(--g700)}
+.tag-yellow{background:#fef9c3;color:#92400e}
+.tag-red{background:#fee2e2;color:#991b1b}
+.tag-blue{background:#dbeafe;color:#1e3a8a}
+.tag-gray{background:#f1f5f9;color:#475569}
+
+/* ── Layout ── */
+#app{display:flex;min-height:100vh}
+#sidebar{
+  width:240px;min-height:100vh;background:var(--g800);color:#fff;
+  display:flex;flex-direction:column;position:fixed;top:0;left:0;z-index:100;
+  transition:transform .3s ease;
+}
+#main{margin-left:240px;flex:1;min-height:100vh;display:flex;flex-direction:column}
+
+/* ── Sidebar ── */
+.sb-logo{padding:1.5rem 1.25rem 1rem;border-bottom:1px solid rgba(255,255,255,.1)}
+.sb-logo h1{font-family:'Syne',sans-serif;font-size:1.35rem;font-weight:800;letter-spacing:-.01em}
+.sb-logo span{color:var(--g300)}
+.sb-role-badge{
+  margin:.75rem 1.25rem;padding:.4rem .8rem;background:rgba(255,255,255,.1);
+  border-radius:999px;font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
+  color:var(--g200);display:inline-block;
+}
+.sb-nav{padding:.5rem 0;flex:1}
+.sb-section{padding:.4rem 1.25rem .2rem;font-size:.65rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.4)}
+.sb-link{
+  display:flex;align-items:center;gap:.65rem;padding:.6rem 1.25rem;
+  color:rgba(255,255,255,.7);font-size:.875rem;font-weight:500;cursor:pointer;
+  transition:background .15s,color .15s;border-left:3px solid transparent;
+}
+.sb-link:hover{background:rgba(255,255,255,.07);color:#fff}
+.sb-link.active{background:rgba(74,222,128,.12);color:var(--g300);border-left-color:var(--g300)}
+.sb-icon{width:16px;height:16px;opacity:.7}
+.sb-link.active .sb-icon{opacity:1}
+.sb-footer{padding:1rem 1.25rem;border-top:1px solid rgba(255,255,255,.1)}
+.sb-user{font-size:.8rem;color:rgba(255,255,255,.6)}
+.sb-user strong{color:#fff;display:block;font-size:.875rem}
+
+/* ── Topbar ── */
+#topbar{
+  height:60px;background:rgba(255,255,255,.85);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 1.75rem;gap:1rem;
+  position:sticky;top:0;z-index:50;
+}
+.topbar-title{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--g800)}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:.75rem}
+.role-switcher{display:flex;gap:.3rem;background:var(--g50);border:1px solid var(--border);border-radius:8px;padding:.2rem}
+.rs-btn{
+  padding:.3rem .7rem;border-radius:5px;font-size:.75rem;font-weight:600;cursor:pointer;
+  border:none;background:transparent;color:var(--muted);transition:all .15s;
+}
+.rs-btn.active{background:var(--g600);color:#fff}
+
+/* ── Content ── */
+#content{padding:1.75rem;flex:1}
+.page{display:none}
+.page.active{display:block}
+
+/* ── Cards ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;box-shadow:var(--shadow)}
+.card-title{font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;color:var(--g800);margin-bottom:1rem}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1rem;margin-bottom:1.5rem}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:1.1rem 1.25rem;position:relative;overflow:hidden;
+}
+.stat-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--g400)}
+.stat-val{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:var(--g700);line-height:1}
+.stat-lbl{font-size:.75rem;color:var(--muted);margin-top:.3rem;font-weight:500}
+
+/* ── Buttons ── */
+.btn{
+  display:inline-flex;align-items:center;gap:.4rem;padding:.5rem 1rem;
+  border-radius:var(--radius-sm);font-size:.82rem;font-weight:600;cursor:pointer;
+  border:none;transition:all .15s;font-family:'DM Sans',sans-serif;
+}
+.btn-primary{background:var(--g600);color:#fff}
+.btn-primary:hover{background:var(--g700)}
+.btn-outline{background:transparent;border:1.5px solid var(--g400);color:var(--g700)}
+.btn-outline:hover{background:var(--g50)}
+.btn-sm{padding:.3rem .7rem;font-size:.75rem}
+.btn-danger{background:#fee2e2;color:#991b1b;border:none}
+.btn-danger:hover{background:#fecaca}
+
+/* ── Tables ── */
+.table-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+th{background:var(--g50);padding:.65rem 1rem;text-align:left;font-weight:600;color:var(--g700);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border)}
+td{padding:.75rem 1rem;border-bottom:1px solid #f0fdf4;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f7fffe}
+
+/* ── Forms ── */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem}
+.form-group{display:flex;flex-direction:column;gap:.35rem}
+.form-group label{font-size:.78rem;font-weight:600;color:var(--g800)}
+.form-group input,.form-group select,.form-group textarea{
+  padding:.6rem .85rem;border:1.5px solid var(--border);border-radius:var(--radius-sm);
+  font-family:'DM Sans',sans-serif;font-size:.85rem;color:var(--ink);background:#fff;
+  transition:border-color .15s,box-shadow .15s;outline:none;
+}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{
+  border-color:var(--g400);box-shadow:0 0 0 3px rgba(74,222,128,.15);
+}
+.form-hint{font-size:.72rem;color:var(--muted)}
+.form-error{font-size:.72rem;color:#dc2626;font-weight:600}
+
+/* ── Progress bar ── */
+.prog-wrap{background:#e4f6ea;border-radius:999px;height:8px;overflow:hidden;width:100%}
+.prog-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--g400),var(--g500));transition:width .5s ease}
+
+/* ── Modal ── */
+.modal-backdrop{
+  position:fixed;inset:0;background:rgba(5,46,22,.45);z-index:200;
+  display:flex;align-items:center;justify-content:center;padding:1rem;
+}
+.modal{
+  background:#fff;border-radius:var(--radius);padding:1.5rem;width:100%;max-width:580px;
+  max-height:90vh;overflow-y:auto;box-shadow:0 24px 64px rgba(5,46,22,.25);
+}
+.modal-title{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;color:var(--g800);margin-bottom:1.25rem}
+.modal-footer{display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border)}
+
+/* ── Toast ── */
+#toast-container{position:fixed;bottom:1.5rem;right:1.5rem;z-index:999;display:flex;flex-direction:column;gap:.5rem}
+.toast{
+  background:var(--g800);color:#fff;padding:.75rem 1.1rem;border-radius:var(--radius-sm);
+  font-size:.82rem;font-weight:500;box-shadow:0 8px 24px rgba(5,46,22,.25);
+  animation:slideUp .2s ease;display:flex;align-items:center;gap:.6rem;
+}
+.toast-success{border-left:3px solid var(--g300)}
+.toast-error{background:#7f1d1d;border-left:3px solid #f87171}
+@keyframes slideUp{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+
+/* ── Dividers & misc ── */
+.divider{height:1px;background:var(--border);margin:1rem 0}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+.page-title{font-family:'Syne',sans-serif;font-size:1.35rem;font-weight:800;color:var(--g800)}
+.page-sub{color:var(--muted);font-size:.85rem;margin-top:.2rem}
+.empty-state{text-align:center;padding:2.5rem 1rem;color:var(--muted)}
+.empty-state .es-icon{font-size:2.5rem;margin-bottom:.75rem}
+.empty-state p{font-size:.88rem}
+
+/* ── Goal Row ── */
+.goal-row{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1rem 1.1rem;margin-bottom:.6rem;transition:box-shadow .15s}
+.goal-row:hover{box-shadow:0 4px 16px rgba(21,128,61,.1)}
+.goal-number{
+  width:28px;height:28px;border-radius:50%;background:var(--g100);color:var(--g700);
+  display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;flex-shrink:0;
+}
+
+/* ── Check-in timeline ── */
+.timeline{display:flex;gap:0;margin-bottom:1.5rem;overflow-x:auto}
+.tl-phase{flex:1;min-width:100px}
+.tl-phase-inner{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:.65rem .75rem;text-align:center;margin:0 .15rem;
+}
+.tl-phase-inner.active-phase{background:var(--g100);border-color:var(--g400)}
+.tl-phase-inner.done-phase{background:var(--g700);border-color:var(--g700);color:#fff}
+.tl-label{font-size:.7rem;font-weight:700;margin-bottom:.2rem}
+.tl-date{font-size:.65rem;color:var(--muted)}
+.tl-phase-inner.done-phase .tl-date{color:rgba(255,255,255,.7)}
+
+/* ── Audit log ── */
+.audit-row{display:flex;gap:.75rem;padding:.6rem 0;border-bottom:1px solid #f0fdf4;align-items:flex-start;font-size:.8rem}
+.audit-dot{width:8px;height:8px;border-radius:50%;background:var(--g400);flex-shrink:0;margin-top:.3rem}
+.audit-time{color:var(--muted);font-size:.72rem;white-space:nowrap}
+
+/* ── Weightage meter ── */
+.wt-bar{height:10px;background:#e4f6ea;border-radius:999px;overflow:hidden;margin-bottom:.35rem}
+.wt-fill{height:100%;border-radius:999px;transition:width .4s ease}
+.wt-ok{background:linear-gradient(90deg,#4ade80,#16a34a)}
+.wt-over{background:linear-gradient(90deg,#f87171,#dc2626)}
+.wt-warn{background:linear-gradient(90deg,#fbbf24,#f59e0b)}
+
+/* ── Responsive ── */
+@media(max-width:768px){
+  #sidebar{transform:translateX(-100%)}
+  #sidebar.open{transform:none}
+  #main{margin-left:0}
+  .stat-grid{grid-template-columns:1fr 1fr}
+}
+
+/* ══════════════════════════════════════
+   LOGIN SCREEN
+══════════════════════════════════════ */
+#loginScreen{
+  position:fixed;inset:0;z-index:500;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:1rem;
+  background:
+    radial-gradient(ellipse 70% 60% at 15% 10%, rgba(74,222,128,0.22) 0%, transparent 55%),
+    radial-gradient(ellipse 60% 50% at 85% 90%, rgba(22,163,74,0.15) 0%, transparent 55%),
+    linear-gradient(160deg,#e8f9ee 0%,#d1fae5 45%,#ecfdf5 100%);
+}
+/* Grid lines background like the screenshot */
+#loginScreen::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(21,128,61,.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(21,128,61,.06) 1px, transparent 1px);
+  background-size:44px 44px;
+}
+.login-brand{
+  text-align:center;margin-bottom:2rem;position:relative;z-index:1;
+}
+.login-brand h1{
+  font-family:'Syne',sans-serif;font-size:2.6rem;font-weight:800;
+  color:var(--g800);letter-spacing:-.03em;line-height:1;
+}
+.login-brand h1 span{color:var(--g500)}
+.login-brand p{color:var(--muted);font-size:.95rem;margin-top:.45rem;font-weight:400}
+.login-card{
+  background:rgba(255,255,255,.92);backdrop-filter:blur(16px);
+  border:1px solid rgba(196,232,209,.8);border-radius:20px;
+  padding:2rem 2.25rem;width:100%;max-width:480px;
+  box-shadow:0 12px 48px rgba(5,46,22,.12);
+  position:relative;z-index:1;
+}
+.login-card h2{
+  font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:var(--g900);
+}
+.login-card .login-sub{color:var(--muted);font-size:.85rem;margin-top:.25rem;margin-bottom:1.5rem}
+
+/* Role selector cards */
+.role-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-bottom:1.5rem}
+.role-card{
+  display:flex;flex-direction:column;align-items:center;gap:.45rem;
+  padding:.8rem .5rem;border-radius:12px;cursor:pointer;
+  border:2px solid var(--border);background:var(--g50);
+  transition:all .18s ease;user-select:none;
+}
+.role-card:hover{border-color:var(--g400);background:#f0fff6}
+.role-card.selected{border-color:var(--g600);background:#f0fff6;box-shadow:0 0 0 3px rgba(21,128,61,.1)}
+.role-card .rc-icon{font-size:1.75rem;line-height:1}
+.role-card .rc-label{font-size:.78rem;font-weight:600;color:var(--g700);text-align:center}
+.role-card.selected .rc-label{color:var(--g600)}
+
+/* Login inputs */
+.login-field{margin-bottom:1rem}
+.login-field label{display:block;font-size:.82rem;font-weight:600;color:var(--g800);margin-bottom:.4rem}
+.login-field input{
+  width:100%;padding:.7rem .95rem;
+  border:1.5px solid var(--border);border-radius:10px;
+  font-family:'DM Sans',sans-serif;font-size:.9rem;color:var(--ink);background:#fff;
+  transition:border-color .15s,box-shadow .15s;outline:none;
+}
+.login-field input:focus{border-color:var(--g500);box-shadow:0 0 0 3px rgba(22,163,74,.14)}
+.login-creds-hint{
+  background:var(--g50);border:1px solid var(--border);border-radius:10px;
+  padding:.75rem 1rem;margin-bottom:1.25rem;font-size:.78rem;color:var(--muted);
+  line-height:1.6;
+}
+.login-creds-hint strong{color:var(--g700);display:block;margin-bottom:.2rem}
+.login-btn{
+  width:100%;padding:.8rem;background:var(--g700);color:#fff;
+  border:none;border-radius:10px;font-family:'Syne',sans-serif;
+  font-size:.95rem;font-weight:700;cursor:pointer;
+  transition:background .15s,transform .1s;letter-spacing:.01em;
+}
+.login-btn:hover{background:var(--g800)}
+.login-btn:active{transform:scale(.98)}
+.login-error{
+  color:#dc2626;font-size:.78rem;font-weight:600;
+  background:#fee2e2;border-radius:8px;padding:.5rem .75rem;
+  margin-bottom:.85rem;display:none;
+}
+.login-error.show{display:block}
+</style>
+</head>
+<body>
+<!-- ═══ LOGIN SCREEN ═══ -->
+<div id="loginScreen">
+  <div class="login-brand">
+    <h1>Goal<span>Sync</span></h1>
+    <p>Goal Setting &amp; Tracking Portal</p>
+  </div>
+  <div class="login-card">
+    <h2>Sign In</h2>
+    <div class="login-sub">Select your role to continue</div>
+
+    <!-- Role cards -->
+    <div class="role-cards">
+      <div class="role-card selected" id="rc-employee" onclick="selectRole('employee')">
+        <div class="rc-icon">👤</div>
+        <div class="rc-label">Employee</div>
+      </div>
+      <div class="role-card" id="rc-manager" onclick="selectRole('manager')">
+        <div class="rc-icon">👔</div>
+        <div class="rc-label">Manager</div>
+      </div>
+      <div class="role-card" id="rc-admin" onclick="selectRole('admin')">
+        <div class="rc-icon">🛡️</div>
+        <div class="rc-label">Admin / HR</div>
+      </div>
+    </div>
+
+    <div class="login-field">
+      <label>Username</label>
+      <input type="text" id="loginUsername" placeholder="Enter username" value="emp1" autocomplete="username"/>
+    </div>
+    <div class="login-field">
+      <label>Password</label>
+      <input type="password" id="loginPassword" placeholder="Enter password" value="pass123" autocomplete="current-password"
+        onkeydown="if(event.key==='Enter')doLogin()"/>
+    </div>
+
+    <div class="login-creds-hint">
+      <strong>Demo Credentials:</strong>
+      Employee: <b>emp1</b> / <b>pass123</b> &nbsp;|&nbsp;
+      Manager: <b>mgr1</b> / <b>pass123</b> &nbsp;|&nbsp;
+      Admin: <b>admin</b> / <b>pass123</b>
+    </div>
+
+    <div class="login-error" id="loginError">Invalid username or password. Please try again.</div>
+
+    <button class="login-btn" onclick="doLogin()">Sign In &nbsp;→</button>
+  </div>
+</div>
+
+<div id="app" class="z1" style="display:none">
+
+<!-- ═══ SIDEBAR ═══ -->
+<nav id="sidebar">
+  <div class="sb-logo">
+    <h1>Goal<span>Sync</span></h1>
+    <div style="font-size:.7rem;color:rgba(255,255,255,.4);margin-top:.2rem">Goal Setting & Tracking Portal</div>
+  </div>
+  <div id="sbRoleBadge" class="sb-role-badge">Employee</div>
+  <div class="sb-nav" id="sbNav"></div>
+  <div class="sb-footer">
+    <div class="sb-user">
+      <strong id="sbUserName">Priya Sharma</strong>
+      <span id="sbUserDept">Engineering · Q1 Active</span>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══ MAIN ═══ -->
+<div id="main">
+  <!-- Topbar -->
+  <header id="topbar">
+    <div class="topbar-title" id="topbarTitle">Dashboard</div>
+    <div class="topbar-right">
+      <div id="topbarRoleBadge" style="font-size:.72rem;font-weight:600;color:var(--g700);background:var(--g100);padding:.25rem .65rem;border-radius:999px"></div>
+      <button class="btn btn-outline btn-sm" onclick="doLogout()" style="margin-left:.25rem">Sign Out</button>
+    </div>
+  </header>
+
+  <!-- Pages -->
+  <div id="content">
+
+    <!-- ── Employee Dashboard ── -->
+    <div class="page active" id="page-dashboard">
+      <div class="section-head">
+        <div><div class="page-title">My Dashboard</div><div class="page-sub">FY 2024-25 · Goal Cycle Active</div></div>
+        <button class="btn btn-primary" onclick="showPage('create-goal')">+ New Goal</button>
+      </div>
+      <!-- Check-in Timeline -->
+      <div class="timeline" id="checkinTimeline"></div>
+      <!-- Stats -->
+      <div class="stat-grid" id="empStats"></div>
+      <!-- Goals list -->
+      <div class="card">
+        <div class="card-title">My Goals</div>
+        <div id="empGoalsList"></div>
+      </div>
+    </div>
+
+    <!-- ── Create / Edit Goal ── -->
+    <div class="page" id="page-create-goal">
+      <div class="section-head">
+        <div><div class="page-title" id="cgTitle">Create New Goal</div><div class="page-sub">Fill all required fields and submit for manager approval</div></div>
+        <button class="btn btn-outline" onclick="showPage('dashboard')">← Back</button>
+      </div>
+
+      <!-- Weightage Meter -->
+      <div class="card" style="margin-bottom:1rem">
+        <div class="flex between" style="margin-bottom:.5rem">
+          <span style="font-size:.8rem;font-weight:600;color:var(--g700)">Total Weightage</span>
+          <span id="wtDisplay" style="font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;color:var(--g700)">0%</span>
+        </div>
+        <div class="wt-bar"><div class="wt-fill wt-ok" id="wtBar" style="width:0%"></div></div>
+        <div id="wtMsg" class="form-hint" style="margin-top:.35rem">Must equal exactly 100% across all goals</div>
+      </div>
+
+      <div id="goalFormsList"></div>
+      <div style="margin-top:1rem;display:flex;gap:.75rem;flex-wrap:wrap;align-items:center">
+        <button class="btn btn-outline" onclick="addGoalForm()" id="addGoalBtn">+ Add Goal</button>
+        <button class="btn btn-primary" onclick="submitGoals()">Submit for Approval</button>
+        <span class="muted small" id="goalCountHint">0/8 goals</span>
+      </div>
+    </div>
+
+    <!-- ── My Achievements (employee quarterly update) ── -->
+    <div class="page" id="page-achievements">
+      <div class="section-head">
+        <div><div class="page-title">Quarterly Achievements</div><div class="page-sub">Log actual achievement against planned targets</div></div>
+      </div>
+      <div id="achievementForms"></div>
+    </div>
+
+    <!-- ── Manager: Team Goals ── -->
+    <div class="page" id="page-team-goals">
+      <div class="section-head">
+        <div><div class="page-title">Team Goals — Approval Queue</div><div class="page-sub">Review, edit and approve your team's goals</div></div>
+        <button class="btn btn-outline btn-sm" onclick="showModal('sharedGoalModal')">Push Shared Goal</button>
+      </div>
+      <div id="teamGoalsContent"></div>
+    </div>
+
+    <!-- ── Manager: Check-ins ── -->
+    <div class="page" id="page-checkins">
+      <div class="section-head">
+        <div><div class="page-title">Quarterly Check-ins</div><div class="page-sub">Review and document team member progress</div></div>
+      </div>
+      <div id="checkinContent"></div>
+    </div>
+
+    <!-- ── Admin: Dashboard ── -->
+    <div class="page" id="page-admin-dashboard">
+      <div class="section-head">
+        <div><div class="page-title">Admin Dashboard</div><div class="page-sub">Org-wide visibility & governance</div></div>
+        <button class="btn btn-primary btn-sm" onclick="exportCSV()">Export Achievement Report</button>
+      </div>
+      <div class="stat-grid" id="adminStats"></div>
+      <div class="card" style="margin-bottom:1rem">
+        <div class="card-title">Completion Status — Quarterly Check-ins</div>
+        <div id="completionDashboard"></div>
+      </div>
+    </div>
+
+    <!-- ── Admin: Cycle Management ── -->
+    <div class="page" id="page-cycle-mgmt">
+      <div class="section-head">
+        <div><div class="page-title">Cycle Management</div><div class="page-sub">Configure goal-setting and check-in windows</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Active Cycle Configuration</div>
+        <div class="form-grid" style="margin-bottom:1rem">
+          <div class="form-group"><label>Cycle Name</label><input value="FY 2024-25"/></div>
+          <div class="form-group"><label>Goal Setting Opens</label><input type="date" value="2024-05-01"/></div>
+          <div class="form-group"><label>Q1 Check-in Window</label><input type="date" value="2024-07-01"/></div>
+          <div class="form-group"><label>Q2 Check-in Window</label><input type="date" value="2024-10-01"/></div>
+          <div class="form-group"><label>Q3 Check-in Window</label><input type="date" value="2025-01-01"/></div>
+          <div class="form-group"><label>Q4/Annual Window</label><input type="date" value="2025-03-01"/></div>
+        </div>
+        <button class="btn btn-primary" onclick="toast('Cycle configuration saved','success')">Save Configuration</button>
+      </div>
+    </div>
+
+    <!-- ── Admin: Audit Log ── -->
+    <div class="page" id="page-audit-log">
+      <div class="section-head">
+        <div><div class="page-title">Audit Trail</div><div class="page-sub">All changes after goal lock date</div></div>
+      </div>
+      <div class="card" id="auditLogContent"></div>
+    </div>
+
+    <!-- ── Admin: User Management ── -->
+    <div class="page" id="page-user-mgmt">
+      <div class="section-head">
+        <div><div class="page-title">User Management</div><div class="page-sub">Manage org hierarchy and unlock goals</div></div>
+        <button class="btn btn-primary btn-sm" onclick="toast('User imported from Azure AD','success')">Sync Azure AD</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table id="userMgmtTable"></table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ═══ MODALS ═══ -->
+
+<!-- Goal Review Modal (manager) -->
+<div class="modal-backdrop hidden" id="reviewModal">
+  <div class="modal">
+    <div class="modal-title">Review Employee Goals</div>
+    <div id="reviewModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" onclick="managerAction('return')">Return for Rework</button>
+      <button class="btn btn-primary" onclick="managerAction('approve')">Approve Goals</button>
+    </div>
+  </div>
+</div>
+
+<!-- Check-in Comment Modal -->
+<div class="modal-backdrop hidden" id="checkinModal">
+  <div class="modal">
+    <div class="modal-title">Add Check-in Comment</div>
+    <div id="checkinModalBody"></div>
+    <div class="form-group" style="margin-top:1rem">
+      <label>Check-in Comment</label>
+      <textarea id="checkinComment" rows="4" placeholder="Document the discussion, feedback, and next steps…"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('checkinModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCheckin()">Save Check-in</button>
+    </div>
+  </div>
+</div>
+
+<!-- Shared Goal Modal -->
+<div class="modal-backdrop hidden" id="sharedGoalModal">
+  <div class="modal">
+    <div class="modal-title">Push Shared / Departmental Goal</div>
+    <div class="form-grid">
+      <div class="form-group" style="grid-column:1/-1"><label>Goal Title</label><input id="sgTitle" placeholder="e.g. Reduce Customer TAT by 15%"/></div>
+      <div class="form-group"><label>Thrust Area</label>
+        <select id="sgThrust"><option>Customer Experience</option><option>Operational Excellence</option><option>Revenue Growth</option><option>People & Culture</option></select>
+      </div>
+      <div class="form-group"><label>Target</label><input id="sgTarget" type="number" placeholder="e.g. 15"/></div>
+      <div class="form-group"><label>Unit of Measurement</label>
+        <select id="sgUom"><option>%</option><option>Numeric</option><option>Timeline</option><option>Zero-based</option></select>
+      </div>
+    </div>
+    <div class="form-group" style="margin-top:1rem">
+      <label>Push To (select employees)</label>
+      <div id="sgRecipients" style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('sharedGoalModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="pushSharedGoal()">Push Goal</button>
+    </div>
+  </div>
+</div>
+
+<!-- Unlock Goal Modal (admin) -->
+<div class="modal-backdrop hidden" id="unlockModal">
+  <div class="modal">
+    <div class="modal-title">Unlock Goal for Editing</div>
+    <div class="form-group">
+      <label>Reason for Unlock</label>
+      <textarea id="unlockReason" rows="3" placeholder="Document the reason for unlocking this goal…"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('unlockModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmUnlock()">Unlock Goal</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════ */
+const STATE = {
+  role: 'employee',
+  currentPage: 'dashboard',
+  currentReviewEmp: null,
+  currentCheckinEmp: null,
+  unlockTarget: null,
+  goalForms: [],
+  goalCounter: 0,
+
+  employees: [
+    {id:'e1',name:'Priya Sharma',dept:'Engineering',manager:'Rajan Mehta',checkinQ1:false,checkinQ2:false},
+    {id:'e2',name:'Arjun Patel',dept:'Engineering',manager:'Rajan Mehta',checkinQ1:true,checkinQ2:false},
+    {id:'e3',name:'Sneha Iyer',dept:'Operations',manager:'Rajan Mehta',checkinQ1:false,checkinQ2:true},
+    {id:'e4',name:'Vikram Das',dept:'Sales',manager:'Rajan Mehta',checkinQ1:true,checkinQ2:true},
+  ],
+
+  goals: {
+    e1: [
+      {id:'g1',title:'Increase API Response Speed',thrust:'Operational Excellence',uom:'%',target:30,weight:25,status:'On Track',q1:18,q2:null,locked:true,shared:false},
+      {id:'g2',title:'Reduce Bug Backlog',thrust:'Quality',uom:'Numeric',target:50,weight:20,status:'On Track',q1:35,q2:null,locked:true,shared:false},
+      {id:'g3',title:'Complete Security Audit',thrust:'Compliance',uom:'Timeline',target:100,weight:20,status:'Not Started',q1:0,q2:null,locked:true,shared:false},
+      {id:'g4',title:'Zero P0 Incidents',thrust:'Reliability',uom:'Zero-based',target:0,weight:15,status:'Completed',q1:0,q2:null,locked:true,shared:false},
+      {id:'g5',title:'Revenue Growth via Upsell',thrust:'Revenue Growth',uom:'%',target:20,weight:20,status:'On Track',q1:12,q2:null,locked:true,shared:true},
+    ],
+    e2: [
+      {id:'g6',title:'Deploy Microservices Migration',thrust:'Operational Excellence',uom:'%',target:100,weight:30,status:'On Track',q1:60,q2:null,locked:true,shared:false},
+      {id:'g7',title:'Upskill Team on K8s',thrust:'People & Culture',uom:'Numeric',target:5,weight:20,status:'Completed',q1:5,q2:null,locked:true,shared:false},
+      {id:'g8',title:'Code Review Coverage',thrust:'Quality',uom:'%',target:90,weight:25,status:'On Track',q1:72,q2:null,locked:false,shared:false},
+      {id:'g9',title:'Zero Critical Vulnerabilities',thrust:'Compliance',uom:'Zero-based',target:0,weight:25,status:'On Track',q1:0,q2:null,locked:true,shared:false},
+    ],
+    e3: [
+      {id:'g10',title:'TAT Reduction',thrust:'Customer Experience',uom:'%',target:15,weight:40,status:'On Track',q1:8,q2:null,locked:true,shared:true},
+      {id:'g11',title:'Process Automation',thrust:'Operational Excellence',uom:'Numeric',target:10,weight:35,status:'Not Started',q1:0,q2:null,locked:true,shared:false},
+      {id:'g12',title:'NPS Score Improvement',thrust:'Customer Experience',uom:'Numeric',target:20,weight:25,status:'On Track',q1:12,q2:null,locked:true,shared:false},
+    ],
+    e4: [
+      {id:'g13',title:'Q3 Revenue Target',thrust:'Revenue Growth',uom:'Numeric',target:5000000,weight:50,status:'On Track',q1:2800000,q2:null,locked:true,shared:false},
+      {id:'g14',title:'New Client Acquisition',thrust:'Revenue Growth',uom:'Numeric',target:20,weight:30,status:'On Track',q1:14,q2:null,locked:true,shared:false},
+      {id:'g15',title:'Churn Rate',thrust:'Customer Experience',uom:'%',target:5,weight:20,status:'On Track',q1:3.2,q2:null,locked:true,shared:false},
+    ],
+  },
+
+  approvals: { e1:'approved', e2:'pending', e3:'approved', e4:'approved' },
+
+  auditLog: [
+    {ts:'2024-07-12 14:32',user:'Admin',action:'Unlocked goal g8 for Arjun Patel',reason:'Target revision post market analysis'},
+    {ts:'2024-07-10 09:15',user:'Rajan Mehta',action:'Approved goal sheet for Vikram Das','reason':''},
+    {ts:'2024-06-30 17:44',user:'Priya Sharma',action:'Submitted goals for approval','reason':''},
+    {ts:'2024-06-28 11:20',user:'Rajan Mehta',action:'Returned goals to Arjun Patel for rework','reason':'Weightage imbalance'},
+    {ts:'2024-06-25 10:05',user:'Admin',action:'Cycle FY 2024-25 opened for goal setting','reason':''},
+  ],
+};
+
+const THRUST_AREAS = ['Customer Experience','Operational Excellence','Revenue Growth','People & Culture','Compliance','Quality','Reliability','Innovation'];
+const PHASES = [
+  {label:'Phase 1 — Goal Setting',date:'1 May',key:'setting'},
+  {label:'Q1 Check-in',date:'July',key:'q1'},
+  {label:'Q2 Check-in',date:'October',key:'q2'},
+  {label:'Q3 Check-in',date:'January',key:'q3'},
+  {label:'Q4 / Annual',date:'Mar–Apr',key:'q4'},
+];
+
+/* ═══════════════════════════════════════════════
+   NAVIGATION CONFIG
+═══════════════════════════════════════════════ */
+const NAV = {
+  employee: [
+    {section:'My Work'},
+    {id:'dashboard',label:'Dashboard',icon:'🏠'},
+    {id:'create-goal',label:'My Goals',icon:'🎯'},
+    {id:'achievements',label:'Quarterly Updates',icon:'📊'},
+  ],
+  manager: [
+    {section:'My Team'},
+    {id:'team-goals',label:'Goal Approvals',icon:'✅'},
+    {id:'checkins',label:'Check-ins',icon:'💬'},
+    {section:'My Work'},
+    {id:'dashboard',label:'My Dashboard',icon:'🏠'},
+    {id:'achievements',label:'My Updates',icon:'📊'},
+  ],
+  admin: [
+    {section:'Governance'},
+    {id:'admin-dashboard',label:'Admin Dashboard',icon:'📋'},
+    {id:'cycle-mgmt',label:'Cycle Management',icon:'⚙️'},
+    {id:'audit-log',label:'Audit Trail',icon:'🔒'},
+    {id:'user-mgmt',label:'User Management',icon:'👥'},
+  ],
+};
+
+/* ═══════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════ */
+function $(id){return document.getElementById(id)}
+function toast(msg,type='success'){
+  const d=document.createElement('div');
+  d.className=`toast toast-${type}`;
+  d.innerHTML=`<span>${type==='success'?'✓':'✕'}</span>${msg}`;
+  $('toast-container').appendChild(d);
+  setTimeout(()=>d.remove(),3200);
+}
+function showModal(id){$(id).classList.remove('hidden')}
+function closeModal(id){$(id).classList.add('hidden')}
+function calcProgress(g){
+  const val=g.q2??g.q1??0;
+  if(g.uom==='Zero-based') return val===0?100:0;
+  if(g.uom==='Timeline') return val>=g.target?100:Math.round((val/g.target)*100);
+  const raw=g.uom==='Max (Lower better)'?g.target/val:(val/g.target);
+  return Math.min(100,Math.round(raw*100));
+}
+function statusTag(s){
+  const map={approved:'tag-green',pending:'tag-yellow','return':'tag-red',locked:'tag-blue'};
+  return map[s]||'tag-gray';
+}
+function goalStatusTag(s){
+  if(s==='Completed')return'<span class="tag tag-green">Completed</span>';
+  if(s==='On Track')return'<span class="tag tag-blue">On Track</span>';
+  return'<span class="tag tag-gray">Not Started</span>';
+}
+
+/* ═══════════════════════════════════════════════
+   RENDERING HELPERS
+═══════════════════════════════════════════════ */
+function renderTimeline(){
+  const activeKey='q1';
+  return PHASES.map(p=>{
+    const cls=p.key===activeKey?'active-phase':'';
+    return `<div class="tl-phase"><div class="tl-phase-inner ${cls}"><div class="tl-label">${p.label}</div><div class="tl-date">${p.date}</div></div></div>`;
+  }).join('');
+}
+
+function renderEmpStats(){
+  const gs=STATE.goals.e1||[];
+  const approved=STATE.approvals.e1==='approved';
+  const total=gs.length;
+  const wt=gs.reduce((a,g)=>a+g.weight,0);
+  const completed=gs.filter(g=>g.status==='Completed').length;
+  return `
+    <div class="stat-card"><div class="stat-val">${total}</div><div class="stat-lbl">Goals Defined</div></div>
+    <div class="stat-card"><div class="stat-val">${wt}%</div><div class="stat-lbl">Total Weightage</div></div>
+    <div class="stat-card"><div class="stat-val">${completed}</div><div class="stat-lbl">Completed</div></div>
+    <div class="stat-card"><div class="stat-val"><span class="tag ${approved?'tag-green':'tag-yellow'}">${approved?'Approved':'Pending'}</span></div><div class="stat-lbl">Approval Status</div></div>
+  `;
+}
+
+function renderEmpGoals(){
+  const gs=STATE.goals.e1||[];
+  if(!gs.length) return `<div class="empty-state"><div class="es-icon">🎯</div><p>No goals yet. Click "+ New Goal" to get started.</p></div>`;
+  return gs.map((g,i)=>{
+    const pct=calcProgress(g);
+    return `
+    <div class="goal-row flex gap-3">
+      <div class="goal-number">${i+1}</div>
+      <div style="flex:1;min-width:0">
+        <div class="flex between gap-2" style="flex-wrap:wrap">
+          <span class="bold" style="font-size:.88rem">${g.title}</span>
+          <div class="flex gap-2">
+            ${g.shared?'<span class="tag tag-blue">Shared</span>':''}
+            ${g.locked?'<span class="tag tag-gray">🔒 Locked</span>':''}
+            ${goalStatusTag(g.status)}
+          </div>
+        </div>
+        <div class="flex gap-3 muted small" style="margin:.3rem 0">
+          <span>${g.thrust}</span><span>·</span><span>UoM: ${g.uom}</span><span>·</span><span>Weight: ${g.weight}%</span><span>·</span><span>Target: ${g.target}</span>
+        </div>
+        <div class="prog-wrap"><div class="prog-fill" style="width:${pct}%"></div></div>
+        <div class="muted small" style="margin-top:.25rem">${pct}% progress${g.q1!==null?` · Q1 Actual: ${g.q1}`:''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderAchievementForms(){
+  const gs=STATE.goals.e1||[];
+  return gs.map((g,i)=>`
+    <div class="card" style="margin-bottom:1rem">
+      <div class="flex between gap-2">
+        <div><span class="bold">${i+1}. ${g.title}</span> <span class="muted small">· Target: ${g.target} ${g.uom}</span></div>
+        ${goalStatusTag(g.status)}
+      </div>
+      <div class="form-grid" style="margin-top:.85rem">
+        <div class="form-group">
+          <label>Q1 Actual Achievement</label>
+          <input type="number" value="${g.q1??''}" placeholder="Enter Q1 actual" ${g.shared&&g.id!=='g5'?'readonly':''}
+            onchange="updateAchievement('e1','${g.id}',1,this.value)"/>
+        </div>
+        <div class="form-group">
+          <label>Q2 Actual Achievement</label>
+          <input type="number" value="${g.q2??''}" placeholder="Enter Q2 actual" ${g.shared&&g.id!=='g5'?'readonly':''}
+            onchange="updateAchievement('e1','${g.id}',2,this.value)"/>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select onchange="updateStatus('e1','${g.id}',this.value)">
+            <option ${g.status==='Not Started'?'selected':''}>Not Started</option>
+            <option ${g.status==='On Track'?'selected':''}>On Track</option>
+            <option ${g.status==='Completed'?'selected':''}>Completed</option>
+          </select>
+        </div>
+      </div>
+      ${g.shared&&g.id!=='g5'?'<div class="form-hint" style="margin-top:.35rem">⚠️ Achievement updates are managed by the primary owner of this shared goal.</div>':''}
+    </div>
+  `).join('');
+}
+
+function renderTeamGoals(){
+  return STATE.employees.map(emp=>{
+    const st=STATE.approvals[emp.id]||'pending';
+    const gs=STATE.goals[emp.id]||[];
+    const wt=gs.reduce((a,g)=>a+g.weight,0);
+    return `
+    <div class="card" style="margin-bottom:1rem">
+      <div class="flex between gap-3" style="flex-wrap:wrap">
+        <div>
+          <div class="bold">${emp.name}</div>
+          <div class="muted small">${emp.dept} · ${gs.length} goals · ${wt}% total weight</div>
+        </div>
+        <div class="flex gap-2">
+          <span class="tag ${statusTag(st)}">${st.charAt(0).toUpperCase()+st.slice(1)}</span>
+          ${st==='pending'?`<button class="btn btn-primary btn-sm" onclick="openReview('${emp.id}')">Review</button>`:''}
+          ${st==='approved'?`<button class="btn btn-outline btn-sm" onclick="openReview('${emp.id}')">View</button>`:''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderCheckins(){
+  return STATE.employees.map(emp=>{
+    const gs=STATE.goals[emp.id]||[];
+    return `
+    <div class="card" style="margin-bottom:1rem">
+      <div class="flex between gap-3" style="flex-wrap:wrap;margin-bottom:.85rem">
+        <div>
+          <div class="bold">${emp.name}</div>
+          <div class="muted small">${emp.dept} · ${gs.length} goals</div>
+        </div>
+        <div class="flex gap-2">
+          <span class="tag ${emp.checkinQ1?'tag-green':'tag-yellow'}">Q1: ${emp.checkinQ1?'Done':'Pending'}</span>
+          <span class="tag ${emp.checkinQ2?'tag-green':'tag-yellow'}">Q2: ${emp.checkinQ2?'Done':'Pending'}</span>
+          <button class="btn btn-primary btn-sm" onclick="openCheckin('${emp.id}')">Check-in</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Goal</th><th>Target</th><th>Q1 Actual</th><th>Progress</th><th>Status</th></tr></thead>
+          <tbody>
+            ${gs.map(g=>`<tr>
+              <td>${g.title}</td>
+              <td>${g.target} ${g.uom}</td>
+              <td>${g.q1??'—'}</td>
+              <td><div class="prog-wrap" style="min-width:80px"><div class="prog-fill" style="width:${calcProgress(g)}%"></div></div></td>
+              <td>${goalStatusTag(g.status)}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderAdminStats(){
+  const total=STATE.employees.length;
+  const allGoals=Object.values(STATE.goals).flat();
+  const approved=Object.values(STATE.approvals).filter(v=>v==='approved').length;
+  const q1done=STATE.employees.filter(e=>e.checkinQ1).length;
+  return `
+    <div class="stat-card"><div class="stat-val">${total}</div><div class="stat-lbl">Total Employees</div></div>
+    <div class="stat-card"><div class="stat-val">${approved}/${total}</div><div class="stat-lbl">Goals Approved</div></div>
+    <div class="stat-card"><div class="stat-val">${allGoals.length}</div><div class="stat-lbl">Total Goals</div></div>
+    <div class="stat-card"><div class="stat-val">${q1done}/${total}</div><div class="stat-lbl">Q1 Check-ins Done</div></div>
+  `;
+}
+
+function renderCompletionDashboard(){
+  const rows=STATE.employees.map(e=>`
+    <tr>
+      <td><strong>${e.name}</strong></td>
+      <td>${e.dept}</td>
+      <td><span class="tag ${STATE.approvals[e.id]==='approved'?'tag-green':'tag-yellow'}">${STATE.approvals[e.id]==='approved'?'Approved':'Pending'}</span></td>
+      <td><span class="tag ${e.checkinQ1?'tag-green':'tag-yellow'}">${e.checkinQ1?'Done':'Pending'}</span></td>
+      <td><span class="tag ${e.checkinQ2?'tag-green':'tag-yellow'}">${e.checkinQ2?'Done':'Pending'}</span></td>
+      <td>
+        ${STATE.goals[e.id]?'<span class="tag tag-green">'+STATE.goals[e.id].length+' goals</span>':''}
+        <button class="btn btn-outline btn-sm" style="margin-left:.4rem" onclick="openUnlock('${e.id}')">Unlock Goal</button>
+      </td>
+    </tr>
+  `).join('');
+  return `<div class="table-wrap"><table>
+    <thead><tr><th>Employee</th><th>Dept</th><th>Goals Status</th><th>Q1 Check-in</th><th>Q2 Check-in</th><th>Actions</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table></div>`;
+}
+
+function renderAuditLog(){
+  return `<div class="card-title">All Goal Changes After Lock Date</div>`+
+  STATE.auditLog.map(l=>`
+    <div class="audit-row">
+      <div class="audit-dot"></div>
+      <div style="flex:1">
+        <span class="bold">${l.user}</span> — ${l.action}
+        ${l.reason?`<span class="muted"> · ${l.reason}</span>`:''}
+      </div>
+      <div class="audit-time">${l.ts}</div>
+    </div>
+  `).join('');
+}
+
+function renderUserMgmtTable(){
+  const rows=STATE.employees.map(e=>`<tr>
+    <td><strong>${e.name}</strong></td>
+    <td>${e.dept}</td>
+    <td>${e.manager}</td>
+    <td><span class="tag tag-green">Employee</span></td>
+    <td>
+      <button class="btn btn-outline btn-sm" onclick="toast('Role updated for ${e.name}','success')">Edit Role</button>
+      <button class="btn btn-outline btn-sm" style="margin-left:.35rem" onclick="toast('Hierarchy synced','success')">Sync</button>
+    </td>
+  </tr>`).join('');
+  $('userMgmtTable').innerHTML=`<thead><tr><th>Name</th><th>Dept</th><th>Manager</th><th>Role</th><th>Actions</th></tr></thead><tbody>${rows}</tbody>`;
+}
+
+/* ═══════════════════════════════════════════════
+   GOAL FORMS
+═══════════════════════════════════════════════ */
+function addGoalForm(data=null){
+  if(STATE.goalForms.length>=8){toast('Maximum 8 goals allowed per employee','error');return;}
+  const id='gf'+(++STATE.goalCounter);
+  STATE.goalForms.push(id);
+  const div=document.createElement('div');
+  div.className='card';div.id=id;div.style.marginBottom='1rem';
+  div.innerHTML=`
+    <div class="flex between" style="margin-bottom:.75rem">
+      <span class="bold" style="font-size:.88rem">Goal #${STATE.goalForms.length}</span>
+      <button class="btn btn-danger btn-sm" onclick="removeGoalForm('${id}')">Remove</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group" style="grid-column:1/-1">
+        <label>Goal Title / Description</label>
+        <input class="gf-title" placeholder="e.g. Increase API response speed by 30%" value="${data?.title||''}"/>
+      </div>
+      <div class="form-group">
+        <label>Thrust Area</label>
+        <select class="gf-thrust">
+          ${THRUST_AREAS.map(t=>`<option ${t===data?.thrust?'selected':''}>${t}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Unit of Measurement</label>
+        <select class="gf-uom">
+          ${['%','Numeric','Timeline','Zero-based'].map(u=>`<option ${u===data?.uom?'selected':''}>${u}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Target</label>
+        <input class="gf-target" type="number" placeholder="e.g. 30" value="${data?.target||''}"/>
+      </div>
+      <div class="form-group">
+        <label>Weightage (%)</label>
+        <input class="gf-weight" type="number" min="10" max="100" placeholder="Min 10%" value="${data?.weight||''}" oninput="updateWtMeter()"/>
+        <span class="form-hint">Min 10%, total must = 100%</span>
+      </div>
+    </div>`;
+  $('goalFormsList').appendChild(div);
+  updateWtMeter();
+  updateGoalCountHint();
+}
+
+function removeGoalForm(id){
+  $('goalFormsList').removeChild($(id));
+  STATE.goalForms=STATE.goalForms.filter(x=>x!==id);
+  updateWtMeter();updateGoalCountHint();
+}
+
+function updateWtMeter(){
+  const inputs=[...$('goalFormsList').querySelectorAll('.gf-weight')];
+  const total=inputs.reduce((a,i)=>a+parseInt(i.value||0),0);
+  const pct=Math.min(total,100);
+  $('wtDisplay').textContent=total+'%';
+  const bar=$('wtBar');
+  bar.style.width=pct+'%';
+  bar.className='wt-fill '+(total===100?'wt-ok':total>100?'wt-over':'wt-warn');
+  $('wtMsg').textContent=total===100?'✓ Weightage is exactly 100%':total>100?'⚠ Exceeds 100% — reduce weightage':'Remaining: '+(100-total)+'%';
+}
+
+function updateGoalCountHint(){
+  $('goalCountHint').textContent=STATE.goalForms.length+'/8 goals';
+  $('addGoalBtn').style.display=STATE.goalForms.length>=8?'none':'inline-flex';
+}
+
+function submitGoals(){
+  const forms=$('goalFormsList').querySelectorAll('.card');
+  if(forms.length===0){toast('Add at least one goal','error');return;}
+  const goals=[];let totalWt=0;let err='';
+  forms.forEach((f,i)=>{
+    const title=f.querySelector('.gf-title').value.trim();
+    const wt=parseInt(f.querySelector('.gf-weight').value||0);
+    const tgt=f.querySelector('.gf-target').value.trim();
+    if(!title){err=`Goal ${i+1}: Title is required`;return;}
+    if(wt<10){err=`Goal ${i+1}: Minimum weightage is 10%`;return;}
+    if(!tgt){err=`Goal ${i+1}: Target is required`;return;}
+    totalWt+=wt;
+    goals.push({
+      id:'g_new_'+Date.now()+'_'+i,
+      title,thrust:f.querySelector('.gf-thrust').value,uom:f.querySelector('.gf-uom').value,
+      target:parseFloat(tgt),weight:wt,status:'Not Started',q1:null,q2:null,locked:false,shared:false
+    });
+  });
+  if(err){toast(err,'error');return;}
+  if(totalWt!==100){toast(`Total weightage must be 100% (currently ${totalWt}%)`,'error');return;}
+  STATE.goals.e1=[...goals];STATE.approvals.e1='pending';
+  STATE.auditLog.unshift({ts:new Date().toLocaleString('en-GB').slice(0,16),user:'Priya Sharma',action:'Submitted goals for manager approval',reason:''});
+  toast('Goals submitted for manager approval!','success');
+  showPage('dashboard');
+}
+
+/* ═══════════════════════════════════════════════
+   ACHIEVEMENTS
+═══════════════════════════════════════════════ */
+function updateAchievement(empId,goalId,q,val){
+  const g=STATE.goals[empId]?.find(x=>x.id===goalId);
+  if(!g)return;
+  if(q===1)g.q1=parseFloat(val)||null;
+  else g.q2=parseFloat(val)||null;
+  toast('Achievement saved','success');
+}
+function updateStatus(empId,goalId,val){
+  const g=STATE.goals[empId]?.find(x=>x.id===goalId);
+  if(g){g.status=val;toast('Status updated','success');}
+}
+
+/* ═══════════════════════════════════════════════
+   MANAGER ACTIONS
+═══════════════════════════════════════════════ */
+function openReview(empId){
+  STATE.currentReviewEmp=empId;
+  const emp=STATE.employees.find(e=>e.id===empId);
+  const gs=STATE.goals[empId]||[];
+  const wt=gs.reduce((a,g)=>a+g.weight,0);
+  $('reviewModalBody').innerHTML=`
+    <div class="muted small" style="margin-bottom:1rem">${emp.name} · ${emp.dept} · Total Weightage: <strong>${wt}%</strong></div>
+    ${gs.map((g,i)=>`
+      <div class="goal-row" style="margin-bottom:.5rem">
+        <div class="flex gap-2 between" style="flex-wrap:wrap">
+          <span class="bold" style="font-size:.85rem">${i+1}. ${g.title}</span>
+          ${goalStatusTag(g.status)}
+        </div>
+        <div class="muted small" style="margin:.25rem 0">${g.thrust} · UoM: ${g.uom}</div>
+        <div class="form-grid" style="margin-top:.5rem">
+          <div class="form-group"><label>Target</label><input type="number" value="${g.target}" onchange="STATE.goals['${empId}'][${i}].target=+this.value"/></div>
+          <div class="form-group"><label>Weightage (%)</label><input type="number" value="${g.weight}" onchange="STATE.goals['${empId}'][${i}].weight=+this.value"/></div>
+        </div>
+      </div>`).join('')}
+  `;
+  showModal('reviewModal');
+}
+
+function managerAction(action){
+  const empId=STATE.currentReviewEmp;
+  if(action==='approve'){
+    STATE.approvals[empId]='approved';
+    STATE.goals[empId].forEach(g=>g.locked=true);
+    STATE.auditLog.unshift({ts:new Date().toLocaleString('en-GB').slice(0,16),user:'Rajan Mehta',action:'Approved goals for '+STATE.employees.find(e=>e.id===empId)?.name,reason:''});
+    toast('Goals approved and locked!','success');
+  } else {
+    STATE.approvals[empId]='return';
+    toast('Goals returned for rework','error');
+  }
+  closeModal('reviewModal');
+  renderPage('team-goals');
+}
+
+/* ═══════════════════════════════════════════════
+   CHECK-IN
+═══════════════════════════════════════════════ */
+function openCheckin(empId){
+  STATE.currentCheckinEmp=empId;
+  const emp=STATE.employees.find(e=>e.id===empId);
+  const gs=STATE.goals[empId]||[];
+  $('checkinModalBody').innerHTML=`
+    <div class="muted small" style="margin-bottom:.75rem">${emp.name} — Q1 Check-in</div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Goal</th><th>Target</th><th>Q1 Actual</th><th>%</th></tr></thead>
+      <tbody>${gs.map(g=>`<tr><td>${g.title}</td><td>${g.target}</td><td>${g.q1??'—'}</td><td>${calcProgress(g)}%</td></tr>`).join('')}</tbody>
+    </table></div>`;
+  $('checkinComment').value='';
+  showModal('checkinModal');
+}
+
+function saveCheckin(){
+  const empId=STATE.currentCheckinEmp;
+  const comment=$('checkinComment').value.trim();
+  if(!comment){toast('Please add a check-in comment','error');return;}
+  const emp=STATE.employees.find(e=>e.id===empId);
+  emp.checkinQ1=true;
+  STATE.auditLog.unshift({ts:new Date().toLocaleString('en-GB').slice(0,16),user:'Rajan Mehta',action:`Q1 Check-in completed for ${emp.name}`,reason:comment.slice(0,60)});
+  toast('Check-in saved successfully!','success');
+  closeModal('checkinModal');
+  renderPage('checkins');
+}
+
+/* ═══════════════════════════════════════════════
+   SHARED GOAL
+═══════════════════════════════════════════════ */
+function renderSharedGoalRecipients(){
+  $('sgRecipients').innerHTML=STATE.employees.map(e=>`
+    <label style="display:flex;align-items:center;gap:.4rem;font-size:.8rem;cursor:pointer;background:var(--g50);padding:.3rem .6rem;border-radius:6px;border:1px solid var(--border)">
+      <input type="checkbox" value="${e.id}"/> ${e.name}
+    </label>`).join('');
+}
+
+function pushSharedGoal(){
+  const title=$('sgTitle').value.trim();
+  if(!title){toast('Goal title is required','error');return;}
+  const selected=[...$('sgRecipients').querySelectorAll('input:checked')].map(i=>i.value);
+  if(!selected.length){toast('Select at least one recipient','error');return;}
+  selected.forEach(empId=>{
+    const gs=STATE.goals[empId]||[];
+    if(gs.length>=8){toast(`${STATE.employees.find(e=>e.id===empId)?.name} already has 8 goals`,'error');return;}
+    gs.push({id:'sg_'+Date.now(),title:$('sgTitle').value,thrust:$('sgThrust').value,uom:$('sgUom').value,target:parseFloat($('sgTarget').value||0),weight:10,status:'Not Started',q1:null,q2:null,locked:false,shared:true});
+    STATE.goals[empId]=gs;
+  });
+  toast(`Shared goal pushed to ${selected.length} employee(s)!`,'success');
+  closeModal('sharedGoalModal');
+  renderPage('team-goals');
+}
+
+/* ═══════════════════════════════════════════════
+   ADMIN ACTIONS
+═══════════════════════════════════════════════ */
+function openUnlock(empId){
+  STATE.unlockTarget=empId;
+  $('unlockReason').value='';
+  showModal('unlockModal');
+}
+
+function confirmUnlock(){
+  const reason=$('unlockReason').value.trim();
+  if(!reason){toast('Please provide a reason','error');return;}
+  const empId=STATE.unlockTarget;
+  STATE.goals[empId]?.forEach(g=>{if(g.locked)g.locked=false;});
+  STATE.auditLog.unshift({ts:new Date().toLocaleString('en-GB').slice(0,16),user:'Admin',action:`Unlocked goals for ${STATE.employees.find(e=>e.id===empId)?.name}`,reason});
+  toast('Goals unlocked for editing','success');
+  closeModal('unlockModal');
+  renderPage('admin-dashboard');
+}
+
+function exportCSV(){
+  const rows=[['Employee','Department','Goal','Thrust Area','UoM','Target','Q1 Actual','Q2 Actual','Progress %','Status']];
+  STATE.employees.forEach(emp=>{
+    (STATE.goals[emp.id]||[]).forEach(g=>{
+      rows.push([emp.name,emp.dept,g.title,g.thrust,g.uom,g.target,g.q1??'',g.q2??'',calcProgress(g)+'%',g.status]);
+    });
+  });
+  const csv=rows.map(r=>r.map(c=>`"${c}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='GoalSync_Achievement_Report.csv';a.click();
+  toast('Achievement report exported!','success');
+}
+
+/* ═══════════════════════════════════════════════
+   LOGIN / LOGOUT
+═══════════════════════════════════════════════ */
+const CREDENTIALS = {
+  employee: [{user:'emp1',pass:'pass123',name:'Priya Sharma',dept:'Engineering · Q1 Active'},
+             {user:'emp2',pass:'pass123',name:'Arjun Patel',dept:'Engineering · Q1 Active'}],
+  manager:  [{user:'mgr1',pass:'pass123',name:'Rajan Mehta',dept:'Team Lead · Engineering'}],
+  admin:    [{user:'admin',pass:'pass123',name:'HR Admin',dept:'HR & Administration'}],
+};
+let loginSelectedRole = 'employee';
+
+function selectRole(role){
+  loginSelectedRole = role;
+  ['employee','manager','admin'].forEach(r=>{
+    $('rc-'+r).classList.toggle('selected', r===role);
+  });
+  // Pre-fill hint username
+  const hints={employee:'emp1',manager:'mgr1',admin:'admin'};
+  $('loginUsername').value=hints[role];
+  $('loginPassword').value='pass123';
+  $('loginError').classList.remove('show');
+}
+
+function doLogin(){
+  const user=$('loginUsername').value.trim();
+  const pass=$('loginPassword').value;
+  const role=loginSelectedRole;
+  const match=CREDENTIALS[role]?.find(c=>c.user===user&&c.pass===pass);
+  if(!match){$('loginError').classList.add('show');return;}
+  $('loginError').classList.remove('show');
+  // Apply role context
+  STATE.role=role;
+  const names={employee:'Priya Sharma',manager:'Rajan Mehta',admin:'HR Admin'};
+  const depts={employee:'Engineering · Q1 Active',manager:'Team Lead · Engineering',admin:'HR & Administration'};
+  $('sbUserName').textContent=match.name;
+  $('sbUserDept').textContent=match.dept;
+  $('sbRoleBadge').textContent=role.charAt(0).toUpperCase()+role.slice(1);
+  $('topbarRoleBadge').textContent=match.name+' · '+(role.charAt(0).toUpperCase()+role.slice(1));
+  // Hide login, show app
+  $('loginScreen').style.display='none';
+  $('app').style.display='flex';
+  buildNav();
+  const first=NAV[role].find(n=>n.id);
+  if(first) showPage(first.id);
+}
+
+function doLogout(){
+  $('app').style.display='none';
+  $('loginScreen').style.display='flex';
+  selectRole('employee');
+  $('loginUsername').value='emp1';
+  $('loginPassword').value='pass123';
+}
+
+
+/* ═══════════════════════════════════════════════
+   PAGE ROUTING
+═══════════════════════════════════════════════ */
+function buildNav(){
+  const nav=NAV[STATE.role];
+  $('sbNav').innerHTML=nav.map(n=>n.section?
+    `<div class="sb-section">${n.section}</div>`:
+    `<div class="sb-link${n.id===STATE.currentPage?' active':''}" onclick="showPage('${n.id}')">
+      <span class="sb-icon">${n.icon}</span>${n.label}
+    </div>`
+  ).join('');
+}
+
+function showPage(id){
+  STATE.currentPage=id;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const el=$('page-'+id);
+  if(el){el.classList.add('active');renderPage(id);}
+  $('topbarTitle').textContent=document.querySelector(`.sb-link[onclick="showPage('${id}')"]`)?.textContent||id;
+  buildNav();
+  window.scrollTo(0,0);
+}
+
+function renderPage(id){
+  switch(id){
+    case 'dashboard':
+      $('checkinTimeline').innerHTML=renderTimeline();
+      $('empStats').innerHTML=renderEmpStats();
+      $('empGoalsList').innerHTML=renderEmpGoals();
+      break;
+    case 'create-goal':
+      if(STATE.goalForms.length===0) addGoalForm();
+      break;
+    case 'achievements':
+      $('achievementForms').innerHTML=renderAchievementForms();
+      break;
+    case 'team-goals':
+      $('teamGoalsContent').innerHTML=renderTeamGoals();
+      renderSharedGoalRecipients();
+      break;
+    case 'checkins':
+      $('checkinContent').innerHTML=renderCheckins();
+      break;
+    case 'admin-dashboard':
+      $('adminStats').innerHTML=renderAdminStats();
+      $('completionDashboard').innerHTML=renderCompletionDashboard();
+      break;
+    case 'cycle-mgmt':
+      break;
+    case 'audit-log':
+      $('auditLogContent').innerHTML=renderAuditLog();
+      break;
+    case 'user-mgmt':
+      renderUserMgmtTable();
+      break;
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════ */
+(function init(){
+  // Close modals on backdrop click
+  document.querySelectorAll('.modal-backdrop').forEach(m=>{
+    m.addEventListener('click',e=>{if(e.target===m)m.classList.add('hidden');});
+  });
+  // Login screen is shown by default; app hidden until login
+})();
+</script>
+</body>
+</html>
